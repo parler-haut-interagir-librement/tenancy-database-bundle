@@ -10,6 +10,7 @@ use Override;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
@@ -41,6 +42,17 @@ final class TestKernel extends Kernel
     public function __construct(string $environment, bool $debug, private readonly bool $storedPlacements = false)
     {
         parent::__construct($environment, $debug);
+    }
+
+    /**
+     * Forgets the trusted hosts as well: FrameworkBundle sets them on `Request` statically when the kernel boots, and
+     * they would refuse the hosts of every test that runs after this one in the same process.
+     */
+    #[Override]
+    public function shutdown(): void
+    {
+        parent::shutdown();
+        Request::setTrustedHosts([]);
     }
 
     #[Override]
@@ -144,6 +156,7 @@ final class TestKernel extends Kernel
         }
 
         $services->set(TenantsController::class)->tag('controller.service_arguments')->public();
+        $services->set(ClearRecorder::class)->tag('doctrine.event_listener', ['event' => 'onClear'])->public();
 
         $container->extension('phil_tenancy', [
             'hosts' => ['retail.test' => 'retail', 'wholesale.test' => 'wholesale', 'newcomer.test' => 'newcomer'],
@@ -165,5 +178,7 @@ final class TestKernel extends Kernel
     {
         $routes->add('invoices', '/invoices')->controller([TenantsController::class, 'invoices']);
         $routes->add('both', '/both')->controller([TenantsController::class, 'both']);
+        $routes->add('worker', '/worker')->controller([TenantsController::class, 'worker']);
+        $routes->add('fail', '/fail')->controller([TenantsController::class, 'fail']);
     }
 }
