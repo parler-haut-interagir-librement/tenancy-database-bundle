@@ -4,6 +4,14 @@ All notable changes to `phil/tenancy-database-bundle` will be documented in this
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.1.4-alpha - 2026-11-27
+
+### Changed
+
+- `RefuseUnavailableTenantMiddleware` carries Messenger's `#[AsMessageMiddleware(bus: '*')]`, after the `TenantMiddleware`
+  of `phil/tenancy-bundle` and before the Doctrine middleware, and the bundle registers it autoconfigured: it goes on
+  every bus without being listed. A bus whose configuration lists it keeps it where the configuration puts it.
+
 ## 0.1.3-alpha - 2026-11-26
 
 ### Changed
