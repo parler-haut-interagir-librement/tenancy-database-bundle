@@ -4,6 +4,15 @@ All notable changes to `phil/tenancy-database-bundle` will be documented in this
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.1.5-alpha - 2026-11-29
+
+### Security
+
+- `RefuseUnavailableTenantMiddleware` also runs before the Doctrine middleware of a DBAL connection alone
+  (`doctrine_dbal_ping_connection`, `doctrine_dbal_close_connection`, `doctrine_dbal_open_transaction_logger`,
+  `doctrine_dbal_transaction`), through `TenantMiddleware::BEFORE` of `phil/tenancy-bundle`: the message of a
+  suspended tenant is refused before a connection to its database is pinged or a transaction opened on it.
+
 ## 0.1.4-alpha - 2026-11-27
 
 ### Changed
