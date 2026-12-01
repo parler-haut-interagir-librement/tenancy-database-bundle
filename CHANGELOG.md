@@ -4,6 +4,26 @@ All notable changes to `phil/tenancy-database-bundle` will be documented in this
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.1.6-alpha - 2026-12-01
+
+### Security
+
+- Requires `phil/tenancy-bundle` 0.2.4-alpha, whose `TenantMiddleware` leaves the tenant after each message a worker
+  consumed, so that the next message no longer starts in it; earlier versions are no longer accepted.
+- `RollBackOpenTransactionsMiddleware`, on every bus after the `TenantMiddleware` of `phil/tenancy-bundle` and before
+  the Doctrine middleware, rolls back the transactions a message a worker consumed left open, in the process that
+  handled it, before the tenant is left. In a child of `messenger:consume --concurrency`, the next message, of another
+  tenant, no longer runs inside the transaction, or behind the locks, of the previous one: the worker events that ended
+  a message are dispatched in the parent, which holds no connection of the child.
+
+### Changed
+
+- Requires `phil/ddd-bundle` 0.3, the minor version published on 2026-12-01, and no earlier one.
+- `RollBackOpenTransactions` no longer listens to `WorkerMessageHandledEvent` and `WorkerMessageFailedEvent`; its
+  `rollBack()` rolls back without leaving the tenant, for the middleware.
+- The documentation of the connection explains `messenger:consume --concurrency`: where a message ends, and the
+  connections of each child, to add up per database server.
+
 ## 0.1.5-alpha - 2026-11-29
 
 ### Security
