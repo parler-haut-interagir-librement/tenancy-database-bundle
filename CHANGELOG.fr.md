@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=684e880457b49848313dffa8db9e1ced50c3cb42670971493a2071ea97cf7f1f -->
+<!-- phil-dev source-sha256=aca8b2cc96628587d4a8bc79adc88ceaea1c0ff9e08ce50d179390e44c33cf0b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,19 @@
 Tous les changements notables de `phil/tenancy-database-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.2.0-alpha - 2026-12-18
+
+### Modifié
+
+- Exige `phil/ddd` 0.1 et `phil/ddd-bundle` 0.5 : les erreurs, identifiants et événements du domaine du bundle
+  viennent de `Phil\Ddd\…` (`DomainError`, `InvalidValue`…) au lieu de `Phil\DddBundle\Domain\…`, sans alias. Une
+  application qui les attrape sous leurs anciens noms change ses `use`.
+
+### Sécurité
+
+- Exige `phil/tenancy-bundle` 0.3.0-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont plus
+  acceptées.
 
 ## 0.1.10-alpha - 2026-12-16
 
