@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=5fa50d7ff8d5beb1298eb2ab33245b48068ce6443075dbd8a4ddffd72ce54745 -->
+<!-- phil-dev source-sha256=2cf02388194b5225ce9d86fa0255ca78a23b5643e69449a7bcd784a976e62be2 -->
 # Tests
 
 ## Les tests du paquet
@@ -60,15 +60,17 @@ test est ignoré, avec la raison, là où PHP ne peut pas démarrer un processus
 
 Chaque serveur exécute deux suites. `MySqlTenantDatabasesTest` et `PostgreSqlTenantDatabasesTest` gardent les
 emplacements en mémoire ; ils couvrent deux locataires de chaque sorte lus l'un après l'autre dans une requête, sans
-qu'aucune ligne de l'un soit vue par l'autre — par le gestionnaire d'entités, le SQL natif et `find()` sur la même
-clé —, le refus dans une transaction, la réinitialisation d'un *worker*, deux locataires qui se relaient dans un *worker*, la création d'une base, une
-migration qui échoue pour une base pendant que les autres réussissent et sont servies, et des déplacements qui
-réussissent, entrent en collision sur une clé ou perdent leur stockage d'emplacements, chacun annulé jusqu'à la
-source.
-`MySqlStoredPlacementsTest` et `PostgreSqlStoredPlacementsTest` gardent les emplacements et les suspensions dans les
-tables de la base partagée : les tables créées avec le schéma, les emplacements lus dans la base partagée pendant qu'un
-locataire dédié est entré, un déplacement enregistré dans la table puis annulé, et des suspensions qui survivent à un
-cache vidé et à la fin de l'unité de travail, qui ferme la connexion du stockage.
+qu'aucune ligne de l'un soit vue par l'autre — par le gestionnaire d'entités, le SQL natif et `find()` sur la même clé
+—, le refus dans une transaction, la réinitialisation d'un *worker*, deux locataires qui se relaient dans un *worker*,
+la création d'une base, une migration qui échoue pour une base pendant que les autres réussissent et sont servies, et
+des déplacements qui réussissent, entrent en collision sur une clé ou perdent leur stockage d'emplacements, chacun
+annulé jusqu'à la source. Ils couvrent aussi une écriture qui arrive pendant qu'un déplacement vide sa source, deux
+déplacements simultanés d'un même locataire, un déplacement interrompu ou arrêté par un signal, un verrou perdu, des
+tables qui référencent les lignes du locataire, et la purge d'une ancienne base. `MySqlStoredPlacementsTest` et
+`PostgreSqlStoredPlacementsTest` gardent les emplacements et les suspensions dans les tables de la base partagée : les
+tables créées avec le schéma, les emplacements lus dans la base partagée pendant qu'un locataire dédié est entré, un
+déplacement enregistré dans la table puis annulé, et des suspensions qui survivent à un cache vidé et à la fin de
+l'unité de travail, qui ferme la connexion du stockage.
 
 `MySqlPlacementKeysTest` et `PostgreSqlPlacementKeysTest` ne créent aucune base de données : dans la base de données
 d'essai de `PHIL_TEST_MYSQL_URL` et de `PHIL_TEST_POSTGRESQL_URL`, ils placent les locataires `Rose`, `rose`, `ROSE` et
@@ -84,6 +86,20 @@ d'identité vide, aucune transaction ouverte, la première facture de son propre
 locataires utilisent, et seulement les éléments de cache de son propre locataire ; le gestionnaire d'entités est vidé
 quand le locataire est entré et quand il est quitté à `kernel.terminate` ; les écritures des requêtes qui ont lancé
 une exception sont annulées.
+
+## Bancs d'essai
+
+Les bancs d'essai de `tests/Benchmark` mesurent la vérification d'une requête dans un locataire et les requêtes SQL
+qu'elle envoie, les placements lus de la configuration, l'ouverture d'identifiants scellés, et un worker qui sert deux
+locataires tour à tour : la connexion rouverte à chaque changement, comparée à une connexion gardée par locataire.
+Lancez-les à partir de la racine du monodépôt :
+
+```bash
+composer bench -- packages/tenancy-database-bundle/tests/Benchmark
+```
+
+Les connexions sont mesurées sur des fichiers SQLite, et aussi sur MySQL et PostgreSQL quand `PHIL_TEST_MYSQL_URL` et
+`PHIL_TEST_POSTGRESQL_URL`, que `phil-dev services env` affiche, sont définies.
 
 ## Tester une application
 

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=51c5c7981514a220cfb63402dac053460b145ab8df15cc0565d707281bcc629f -->
+<!-- phil-dev source-sha256=1243973c2a299c19af2cb746d2a16a48e848a61ff26c9395dc73637ff731642f -->
 # Configuration
 
 ```yaml
@@ -14,6 +14,8 @@ phil_tenancy_database:
     availability: dbal                  # dbal for the table, cache for the pool, or a TenantDatabaseAvailability service
     store_connection: null              # a connection on the shared database for the dbal stores
     retry_after: 120                    # the Retry-After of a 503, in seconds
+    move:
+        drain: 30                       # seconds a move waits, once the tenant is suspended
     migrations:
         console: '%kernel.project_dir%/bin/console'
         command: ['doctrine:migrations:migrate', '--no-interaction', '--allow-no-migration']
@@ -32,6 +34,7 @@ phil_tenancy_database:
 | `availability` | `dbal` | Où les suspensions sont gardées. `dbal` : `DbalTenantDatabaseAvailability`, dans la table `phil_tenancy_suspension` de la base partagée. `cache` : `CacheTenantDatabaseAvailability`, dans le pool `phil_tenancy_database.availability`, qu'une éviction ou un cache vidé efface. Toute autre valeur est l'identifiant d'un service `TenantDatabaseAvailability`. |
 | `store_connection` | `null` | La connexion Doctrine sur la base partagée que les stockages `dbal` utilisent ; elle ne doit pas suivre le locataire, donc `connection` est refusée. Sans elle, les stockages partagent `phil_tenancy_database.store_connection`, une connexion à eux fixée sur la base partagée de `connection`. |
 | `retry_after` | `120` | Les secondes de l'en-tête `Retry-After` du `503` que reçoit un locataire suspendu ; au moins 1. |
+| `move.drain` | `30` | Les secondes qu'un déplacement attend, une fois le locataire suspendu, que les requêtes et les messages déjà commencés se terminent : la durée du plus long qui écrit. `0` pour ne pas attendre. Voir [Avant un déplacement](moving-tenants.md#avant-un-déplacement). |
 | `migrations.console` | `%kernel.project_dir%/bin/console` | La console que chaque migration exécute. |
 | `migrations.command` | `doctrine:migrations:migrate --no-interaction --allow-no-migration` | La commande, et ses arguments, qui migre la base où se trouve la connexion ; `--tenant=` est ajouté pour une base dédiée. Toute commande convient : `doctrine:schema:update --force` pour un prototype. |
 | `migrations.concurrency` | `4` | Les migrations qui s'exécutent à la fois, de 1 à 32 ; `--concurrency` la remplace pour une exécution. |
@@ -53,7 +56,7 @@ phil_tenancy_database:
 | `phil_tenancy_database.store_connection` | avec un stockage `dbal` et sans `store_connection` ; fermée à la réinitialisation du noyau |
 | `StoreSchemaListener` | avec un stockage `dbal`, à l'écoute de `postGenerateSchema` pour la connexion dont le schéma contient les tables |
 | `TenantAvailabilityGuard` | toujours |
-| `RefuseUnavailableTenant` | toujours, à l'écoute de `kernel.request` deux fois : après `ResolveHostTenant` et avant le pare-feu, puis après `ResolveActiveTenant` |
+| `RefuseUnavailableTenant` | toujours, à l'écoute de `kernel.request` deux fois : après `ResolveHostTenant` et avant le pare-feu, puis après `ResolveActiveTenant`, où une requête encore dans le locataire déjà vérifié ne l'est pas de nouveau |
 | `RefuseUnavailableTenantMiddleware` | quand Messenger est installé ; autoconfiguré, sur chaque bus par son `#[AsMessageMiddleware]`, après le middleware du locataire |
 | `RollBackOpenTransactionsMiddleware` | quand Messenger est installé ; autoconfiguré, sur chaque bus par son `#[AsMessageMiddleware]`, après le middleware du locataire. Annule ce qu'un message qu'un *worker* a consommé a laissé ouvert, dans le processus qui l'a traité. Voir [`--concurrency`](connection.md#messengerconsume---concurrency) |
 | `RefuseTenantConnectionTransport` | quand DoctrineBundle déclare le transport Doctrine de Messenger ; décore `messenger.transport.doctrine.factory` et refuse un transport sur `connection`. Voir [Messenger](connection.md#la-file-reste-hors-de-la-connexion-qui-suit-le-locataire) |

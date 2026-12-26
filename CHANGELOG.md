@@ -6,6 +6,38 @@ All notable changes to `phil/tenancy-database-bundle` will be documented in this
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.0-alpha - 2026-12-26
+
+### Changed
+
+- A request whose host serves a tenant is checked once instead of twice, as long as it stays in that tenant: three SQL
+  queries instead of six with the placements and the suspensions in the database. A request that goes on in another
+  tenant, that of its account, is still checked for that one.
+- **Break.** A move is refused with `TenantNotCopyable`, before the tenant is suspended, when tables that are not
+  tenant-scoped reference the rows it would delete ([limits](doc/moving-tenants.md#limits)).
+- **Break.** A move waits `move.drain` seconds, 30 by default, once the tenant is suspended, and needs MySQL, MariaDB or
+  PostgreSQL. `TenantMover` takes `MoveLocks`, a new service, and the wait. Requires `symfony/lock`.
+- `phil:tenancy:database:move` resumes a tenant that an interrupted move left suspended in the target, and stops on
+  SIGINT and SIGTERM: rolled back, or finished once the tenant is placed.
+
+### Added
+
+- `phil:tenancy:database:move --purge=<database>` deletes the rows a tenant left in a former database.
+
+### Fixed
+
+- A tenant refused with `TenantSwitchInTransaction` leaves the tenant before active, with its connection and its
+  transaction: the connection was closed, and the work not committed was lost.
+- A write that came in while the source of a move was emptied was deleted with it. The rows are locked from their
+  comparison on, and those found in the source afterwards are listed.
+- Two moves of one tenant at once are refused: each could delete the rows of the other.
+- Emptying the source of a move deleted in cascade the rows that reference the tenant's from a table outside the plan.
+- The development requirements name `phil/bench`, which runs the benchmarks.
+
+### Security
+
+- Requires `phil/tenancy-bundle` 0.4.0-alpha, its latest security release; earlier versions are no longer accepted.
+
 ## 0.2.1-alpha - 2026-12-22
 
 ### Security

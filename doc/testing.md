@@ -61,11 +61,12 @@ memory; they cover two tenants of each kind read one after the other in one requ
 other — through the entity manager, native SQL and `find()` on the same key —, the refusal inside a transaction, the
 reset of a worker, two tenants taking turns in one worker, the creation of a database, a migration that fails for one
 database while the others succeed and are served, and moves that succeed, collide on a key or lose their placement
-store, each rolled back to the source.
-`MySqlStoredPlacementsTest` and `PostgreSqlStoredPlacementsTest` keep the placements and the suspensions in the tables
-of the shared database: the tables created with the schema, the placements read from the shared database while a
-dedicated tenant is entered, a move recorded in the table and back, and suspensions that survive a cleared cache and the
-end of the unit of work, which closes the store connection.
+store, each rolled back to the source. They also cover a write that comes in while a move empties its source, two moves
+of one tenant at once, a move interrupted or stopped by a signal, a lock lost, tables that reference the tenant's rows,
+and the purge of a former database. `MySqlStoredPlacementsTest` and `PostgreSqlStoredPlacementsTest` keep the
+placements and the suspensions in the tables of the shared database: the tables created with the schema, the placements
+read from the shared database while a dedicated tenant is entered, a move recorded in the table and back, and
+suspensions that survive a cleared cache and the end of the unit of work, which closes the store connection.
 
 `MySqlPlacementKeysTest` and `PostgreSqlPlacementKeysTest` create no database: in the test database of
 `PHIL_TEST_MYSQL_URL` and `PHIL_TEST_POSTGRESQL_URL`, they place the tenants `Rose`, `rose`, `ROSE` and `rosé` in four
@@ -78,6 +79,19 @@ the shared one again, then a request of each that throws in the middle of a tran
 Each request finds the database of its tenant selected, an empty identity map, no transaction open, the first invoice
 of its own tenant on a key both tenants use, and only its own tenant's cache items; the entity manager is cleared as
 the tenant is entered and as it is left at `kernel.terminate`; the writes of the requests that threw are rolled back.
+
+## Benchmarks
+
+The benchmarks in `tests/Benchmark` measure the check of a request in a tenant and the SQL queries it sends, the
+placements read from the configuration, the opening of sealed credentials, and a worker that serves two tenants in turn:
+the connection opened again at each change, against one connection kept per tenant. Run them from the monorepo root:
+
+```bash
+composer bench -- packages/tenancy-database-bundle/tests/Benchmark
+```
+
+The connections are measured on SQLite files, and on MySQL and PostgreSQL too when `PHIL_TEST_MYSQL_URL` and
+`PHIL_TEST_POSTGRESQL_URL`, which `phil-dev services env` prints, are set.
 
 ## Testing an application
 

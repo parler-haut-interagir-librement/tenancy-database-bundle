@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=06fd04f74e90a598277055cbde36e2d685a8467875591afcd88645a9093c6b37 -->
+<!-- phil-dev source-sha256=f1622b52f226794d4f62ea412fd8d225507a8ca0e95389d18fbd4b7a4470937a -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,41 @@
 Tous les changements notables de `phil/tenancy-database-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-26
+
+### Modifié
+
+- Une requête dont l'hôte sert un locataire est vérifiée une fois au lieu de deux, tant qu'elle reste dans ce
+  locataire : trois requêtes SQL au lieu de six avec les placements et les suspensions dans la base. Une requête qui
+  continue dans un autre locataire, celui de son compte, est toujours vérifiée pour celui-là.
+- **Rupture.** Un déplacement est refusé avec `TenantNotCopyable`, avant que le locataire ne soit suspendu, quand des
+  tables qui ne sont pas limitées au locataire référencent les lignes qu'il supprimerait
+  ([limites](doc/fr/moving-tenants.md#limites)).
+- **Rupture.** Un déplacement attend `move.drain` secondes, 30 par défaut, une fois le locataire suspendu, et demande
+  MySQL, MariaDB ou PostgreSQL. `TenantMover` reçoit `MoveLocks`, un nouveau service, et l'attente. Exige `symfony/lock`.
+- `phil:tenancy:database:move` reprend un locataire qu'un déplacement interrompu a laissé suspendu dans la cible, et
+  s'arrête sur SIGINT et SIGTERM : annulé, ou terminé une fois le locataire placé.
+
+### Ajouté
+
+- `phil:tenancy:database:move --purge=<base>` supprime les lignes qu'un locataire a laissées dans une ancienne base.
+
+### Corrigé
+
+- Un locataire refusé avec `TenantSwitchInTransaction` laisse actif le locataire d'avant, avec sa connexion et sa
+  transaction : la connexion était fermée, et le travail non validé perdu.
+- Une écriture arrivée pendant que la source d'un déplacement était vidée était supprimée avec elle. Les lignes sont
+  verrouillées dès leur comparaison, et celles qui se trouvent ensuite dans la source sont énumérées.
+- Deux déplacements simultanés d'un même locataire sont refusés : chacun pouvait supprimer les lignes de l'autre.
+- Vider la source d'un déplacement supprimait en cascade les lignes qui référencent celles du locataire depuis une table
+  hors du plan.
+- Les dépendances de développement nomment `phil/bench`, qui exécute les bancs d'essai.
+
+### Sécurité
+
+- Exige `phil/tenancy-bundle` 0.4.0-alpha, sa dernière version de sécurité ; les versions antérieures ne sont plus
+  acceptées.
 
 ## 0.2.1-alpha - 2026-12-22
 
