@@ -6,6 +6,16 @@ All notable changes to `phil/tenancy-database-bundle` will be documented in this
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.1-alpha - 2026-12-29
+
+### Changed
+
+- Accepts `phil/ddd-bundle` 0.6, the minor version its main branch opens, as well as 0.5.
+
+### Security
+
+- Requires `phil/tenancy-bundle` 0.4.1-alpha, its latest security release; earlier versions are no longer accepted.
+
 ## 0.3.0-alpha - 2026-12-26
 
 ### Changed
