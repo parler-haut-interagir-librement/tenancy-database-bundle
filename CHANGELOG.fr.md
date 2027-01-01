@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=7d2c6653aae362c826d29025b1bcd8428ebf023561590b828847ddd7f5547667 -->
+<!-- phil-dev source-sha256=011a0e32dac6848df3eb1361e8f6bd04fa87098d888b7b687343b9ef81e75489 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,14 @@
 Tous les changements notables de `phil/tenancy-database-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.2-alpha - 2027-01-01
+
+### Modifié
+
+- N'exige plus que `phil/ddd`, et non `phil/ddd-bundle`, dont il ne se servait pas. Une application qui emploie
+  elle-même `phil/ddd-bundle` l'exige dans son propre `composer.json`.
+- Accepte `phil/tenancy-bundle` 0.5, la version mineure qu'ouvre sa branche principale, ainsi que la 0.4.1.
 
 ## 0.3.1-alpha - 2026-12-29
 
